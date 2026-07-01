@@ -362,20 +362,43 @@ with st.sidebar:
     st.markdown("<hr style='border-color:#2A2A2A; margin:1rem 0;'>", unsafe_allow_html=True)
 
     # ── API Key Setup in Sidebar ───
+    # ── API Key Setup in Sidebar ───
+    api_key_configured = False
+    current_key = os.getenv("GEMINI_API_KEY", "")
+    if current_key and current_key != "your_gemini_api_key_here":
+        api_key_configured = True
+
     with st.expander("Gemini API Key", expanded=False):
-        api_key_input = st.text_input(
-            "Your Free API Key",
-            value=os.getenv("GEMINI_API_KEY", ""),
-            type="password",
-            help="Get your free key at https://aistudio.google.com/app/apikey",
-        )
-        if api_key_input:
-            os.environ["GEMINI_API_KEY"] = api_key_input
-            gemini._model = None  # reset cached model
-        st.markdown(
-            "[Get Free API Key](https://aistudio.google.com/app/apikey)",
-            unsafe_allow_html=False,
-        )
+        if api_key_configured:
+            st.success("API Status: Configured")
+            if st.button("Change / Remove Key"):
+                # Clear key
+                env_path = os.path.join(os.path.dirname(__file__), ".env")
+                if os.path.exists(env_path):
+                    with open(env_path, "w") as f:
+                        f.write("GEMINI_API_KEY=\n")
+                os.environ["GEMINI_API_KEY"] = ""
+                gemini._model = None
+                st.rerun()
+        else:
+            api_key_input = st.text_input(
+                "Enter API Key",
+                value="",
+                type="password",
+                help="Get your free key at https://aistudio.google.com/app/apikey",
+            )
+            if api_key_input:
+                env_path = os.path.join(os.path.dirname(__file__), ".env")
+                with open(env_path, "w") as f:
+                    f.write(f"GEMINI_API_KEY={api_key_input}\n")
+                os.environ["GEMINI_API_KEY"] = api_key_input
+                gemini._model = None  # reset cached model
+                st.success("API key configured!")
+                st.rerun()
+            st.markdown(
+                "[Get Free API Key](https://aistudio.google.com/app/apikey)",
+                unsafe_allow_html=False,
+            )
 
     # Stats
     stats = get_stats()
@@ -1084,26 +1107,45 @@ def page_settings():
         </div>
         """, unsafe_allow_html=True)
 
-        col1, col2 = st.columns([2, 1])
-        with col1:
-            key_val = st.text_input(
-                "Gemini API Key",
-                value=os.getenv("GEMINI_API_KEY", ""),
-                type="password",
-            )
-        with col2:
-            st.markdown("<br>", unsafe_allow_html=True)
-            if st.button("Save Key"):
-                if key_val:
-                    # Write to .env file
-                    env_path = os.path.join(os.path.dirname(__file__), ".env")
+        api_key_configured = False
+        current_key = os.getenv("GEMINI_API_KEY", "")
+        if current_key and current_key != "your_gemini_api_key_here":
+            api_key_configured = True
+
+        if api_key_configured:
+            st.success("Google Gemini API Key is configured and running silently.")
+            if st.button("Reset / Delete Key"):
+                env_path = os.path.join(os.path.dirname(__file__), ".env")
+                if os.path.exists(env_path):
                     with open(env_path, "w") as f:
-                        f.write(f"GEMINI_API_KEY={key_val}\n")
-                    os.environ["GEMINI_API_KEY"] = key_val
-                    gemini._model = None
-                    st.success("API key saved to .env file!")
-                else:
-                    st.warning("Please enter a key first.")
+                        f.write("GEMINI_API_KEY=\n")
+                os.environ["GEMINI_API_KEY"] = ""
+                gemini._model = None
+                st.success("API key deleted!")
+                st.rerun()
+        else:
+            col1, col2 = st.columns([2, 1])
+            with col1:
+                key_val = st.text_input(
+                    "Gemini API Key",
+                    value="",
+                    type="password",
+                    placeholder="Enter your API key...",
+                )
+            with col2:
+                st.markdown("<br>", unsafe_allow_html=True)
+                if st.button("Save Key"):
+                    if key_val:
+                        # Write to .env file
+                        env_path = os.path.join(os.path.dirname(__file__), ".env")
+                        with open(env_path, "w") as f:
+                            f.write(f"GEMINI_API_KEY={key_val}\n")
+                        os.environ["GEMINI_API_KEY"] = key_val
+                        gemini._model = None
+                        st.success("API key saved to .env file!")
+                        st.rerun()
+                    else:
+                        st.warning("Please enter a key first.")
 
         st.markdown("""
         **Steps to get your free Gemini API key:**
